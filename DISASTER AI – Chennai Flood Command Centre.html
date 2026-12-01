@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DISASTER AI – Chennai Flood Command Centre</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07111F;--bg2:#0B1220;--card:#111C2D;--line:#1e2d45;--cy:#00D4FF;--bl:#2878FF;--or:#FF9F43;--rd:#FF4D5A;--gn:#20C997;--tx:#F5F7FA;--mu:#8fa0b8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:15px/1.5 Barlow,system-ui,sans-serif;display:flex}
+#side{width:230px;background:var(--bg2);border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px;overflow:auto;flex:none}
+#side h1{font:700 22px 'Barlow Condensed',sans-serif;margin:4px 8px 14px;letter-spacing:.5px}
+#side h1 b{color:var(--cy)}
+#side button{background:none;border:0;color:var(--mu);text-align:left;padding:9px 10px;border-radius:6px;font:500 14px Barlow,sans-serif;cursor:pointer}
+#side button:hover{color:var(--tx);background:#14233a}
+#side button.on{color:var(--tx);background:#16314f;box-shadow:inset 3px 0 var(--cy)}
+main{flex:1;overflow:auto;padding:22px 26px;min-width:0}
+h2{font:700 28px 'Barlow Condensed',sans-serif;margin:0 0 4px}
+h3{font:600 16px Barlow;margin:0 0 10px}
+.sub{color:var(--mu);margin:0 0 18px;max-width:70ch}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--or);color:var(--or);margin-right:6px}
+.tag.ok{border-color:var(--gn);color:var(--gn)}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.kpi b{display:block;font:700 30px 'Barlow Condensed';color:var(--cy)}
+.kpi span{color:var(--mu);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mu);font-weight:500;cursor:pointer}
+.c-Critical{color:var(--rd)}.c-High{color:var(--or)}.c-Moderate{color:#f1d35b}.c-Low{color:var(--gn)}.c-Insufficient{color:var(--mu)}
+button.act,select,input[type=text]{background:#16314f;color:var(--tx);border:1px solid var(--bl);border-radius:6px;padding:7px 12px;font:500 14px Barlow;cursor:pointer}
+button.act:hover{background:var(--bl)}
+button.act:disabled{opacity:.5;cursor:default}
+svg text{font-family:Barlow}
+.map{width:100%;height:auto;background:#09182b;border-radius:8px}
+.log{font-size:13px;color:var(--mu);max-height:230px;overflow:auto}
+.log div{padding:4px 0;border-bottom:1px solid var(--line)}
+.ag{border-left:3px solid var(--line)}.ag.run{border-color:var(--cy)}.ag.done{border-color:var(--gn)}.ag.wait{border-color:var(--or)}
+.cmp{position:relative;height:300px;border-radius:8px;overflow:hidden}
+.cmp>div{position:absolute;inset:0;display:flex;align-items:flex-end;padding:10px;font-size:13px}
+.drop{border:2px dashed var(--bl);border-radius:10px;padding:26px;text-align:center;color:var(--mu)}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+@media(max-width:760px){body{flex-direction:column}#side{width:100%;flex-direction:row;overflow-x:auto;padding:8px}#side h1{display:none}#side button{white-space:nowrap}main{padding:16px}}
+</style></head><body>
+<nav id="side"></nav><main id="app"></main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+// ---- SAMPLE DATA (illustrative values, real place coordinates) ----
+const Z=[
+{id:'Z1',name:'Velachery',lat:12.9815,lon:80.2180,dmg:.8,pop:.9,crit:.6,acc:.7,conf:.7},
+{id:'Z2',name:'Pallikaranai',lat:12.9333,lon:80.2167,dmg:.75,pop:.6,crit:.3,acc:.8,conf:.6},
+{id:'Z3',name:'Mudichur',lat:12.9007,lon:80.0846,dmg:.85,pop:.55,crit:.2,acc:.9,conf:.5},
+{id:'Z4',name:'Adyar',lat:13.0067,lon:80.2575,dmg:.5,pop:.8,crit:.7,acc:.4,conf:.8},
+{id:'Z5',name:'Saidapet',lat:13.0213,lon:80.2231,dmg:.35,pop:.8,crit:.5,acc:.3,conf:.7},
+{id:'Z6',name:'Perungudi',lat:12.9654,lon:80.2461,dmg:.45,pop:.6,crit:.4,acc:.5,conf:.4},
+{id:'Z7',name:'Vyasarpadi',lat:13.1167,lon:80.2560,dmg:.4,pop:.7,crit:.3,acc:.5,conf:.75},
+{id:'Z8',name:'T. Nagar',lat:13.0418,lon:80.2341,dmg:.15,pop:.9,crit:.5,acc:.2,conf:.8}];
+const H=[{n:'Apollo Hospital, Greams Rd',lat:13.0604,lon:80.2517},{n:'Govt General Hospital',lat:13.0805,lon:80.2768},{n:'MIOT Hospital, Manapakkam',lat:13.0170,lon:80.1870}];
+const R=[
+{id:'T1',type:'Rescue team',n:'Rescue Team A',lat:13.0827,lon:80.2707,cap:12,st:'available'},
+{id:'T2',type:'Rescue team',n:'Rescue Team B',lat:12.9249,lon:80.1000,cap:10,st:'available'},
+{id:'B1',type:'Boat',n:'Boat Unit 1',lat:13.0100,lon:80.2300,cap:8,st:'available'},
+{id:'B2',type:'Boat',n:'Boat Unit 2',lat:12.9700,lon:80.2200,cap:8,st:'available'},
+{id:'A1',type:'Ambulance',n:'Ambulance 1',lat:13.0604,lon:80.2517,cap:2,st:'available'},
+{id:'A2',type:'Ambulance',n:'Ambulance 2',lat:13.0170,lon:80.1870,cap:2,st:'available'}];
+const RD=[
+{id:'R1',n:'Velachery Main Rd',zones:['Z1','Z2'],st:'reported flooded',src:'sample field report'},
+{id:'R2',n:'Adyar Bridge',zones:['Z4','Z5'],st:'unknown',src:'no data'},
+{id:'R3',n:'Mudichur–Tambaram Rd',zones:['Z3'],st:'reported flooded',src:'sample field report'},
+{id:'R4',n:'GST Road (Perungudi)',zones:['Z6'],st:'unknown',src:'no data'},
+{id:'R5',n:'Anna Salai (T. Nagar)',zones:['Z8','Z5'],st:'passable (unverified)',src:'sample field report'}];
+const W={dmg:.35,pop:.2,crit:.15,acc:.3};
+const FN={dmg:'visible damage indicators',pop:'population exposure',crit:'critical infrastructure nearby',acc:'poor road access'};
+function score(z,m={}){const a=Math.min(1,z.acc+(m.blocked&&RD.filter(r=>m.blocked.includes(r.id)&&r.zones.includes(z.id)).length?.3:0));
+const f={dmg:z.dmg,pop:z.pop,crit:z.crit,acc:a};
+let s=0;for(const k in W)s+=W[k]*f[k];s=s*(.6+.4*z.conf)*100;
+const cat=z.conf<.45?'Insufficient':s>=48?'Critical':s>=38?'High':s>=28?'Moderate':'Low';
+const top=Object.keys(W).sort((x,y)=>W[y]*f[y]-W[x]*f[x]).slice(0,2).map(k=>FN[k]);
+return{...z,s:Math.round(s*10)/10,cat,f,why:`${z.name}: ${cat==='Insufficient'?'data confidence is too low to rank reliably (confidence '+z.conf+'); verification needed':'recommended for field assessment mainly because of '+top[0]+' and '+top[1]}.`}}
+const rank=(m)=>Z.map(z=>score(z,m)).sort((a,b)=>b.s-a.s);
+const km=(a,b)=>{const r=Math.PI/180,x=(b.lon-a.lon)*r*Math.cos((a.lat+b.lat)/2*r),y=(b.lat-a.lat)*r;return 6371*Math.hypot(x,y)};
+function match(rk,res){const used={},out=[];
+for(const z of rk.filter(z=>z.cat!=='Low').slice(0,6)){for(const t of ['Rescue team','Boat','Ambulance']){
+const c=res.filter(r=>r.type===t&&r.st==='available'&&!used[r.id]).map(r=>({r,d:km(r,z)})).sort((a,b)=>a.d-b.d)[0];
+if(c){used[c.r.id]=1;out.push({z,r:c.r,d:c.d,min:Math.round(c.d/20*60)})}}}
+return out}
+let state={page:'cc',res:JSON.parse(JSON.stringify(R)),appr:{},sel:'Z1',blocked:[],sort:'s',filt:'All',log:[],agents:null,files:[]};
+const stamp=()=>new Date().toLocaleTimeString();
+// ---- Map ----
+function mapSvg(rk,opts={}){const X=l=>(l-80.05)/.28*680+10,Y=l=>(13.14-l)/.26*470+10;
+let s='<svg class="map" viewBox="0 0 700 490" role="img" aria-label="Chennai sample risk map"><rect width="700" height="490" fill="#09182b"/>';
+for(let i=0;i<7;i++)s+=`<line x1="${10+i*113}" y1="0" x2="${10+i*113}" y2="490" stroke="#13243b"/><line x1="0" y1="${10+i*78}" x2="700" y2="${10+i*78}" stroke="#13243b"/>`;
+s+='<path d="M690 0 L690 490 L610 490 Q640 300 600 200 Q580 100 640 0Z" fill="#0d2a4a"/><text x="640" y="250" fill="#2878FF" font-size="12" transform="rotate(90 650 250)">Bay of Bengal</text>';
+const col={Critical:'#FF4D5A',High:'#FF9F43',Moderate:'#f1d35b',Low:'#20C997',Insufficient:'#8fa0b8'};
+for(const z of rk){const sel=z.id===state.sel;s+=`<g tabindex="0" style="cursor:pointer" onclick="state.sel='${z.id}';render()"><circle cx="${X(z.lon)}" cy="${Y(z.lat)}" r="${14+z.dmg*26}" fill="${col[z.cat]}" fill-opacity=".22" stroke="${col[z.cat]}" stroke-width="${sel?3:1}"/><circle cx="${X(z.lon)}" cy="${Y(z.lat)}" r="4" fill="${col[z.cat]}"/><text x="${X(z.lon)+8}" y="${Y(z.lat)-16-z.dmg*20}" fill="#F5F7FA" font-size="12">${z.name}</text></g>`}
+for(const h of H)s+=`<rect x="${X(h.lon)-5}" y="${Y(h.lat)-5}" width="10" height="10" fill="#00D4FF"><title>${h.n}</title></rect>`;
+if(opts.res)for(const r of state.res)s+=`<polygon points="${X(r.lon)},${Y(r.lat)-6} ${X(r.lon)+6},${Y(r.lat)+5} ${X(r.lon)-6},${Y(r.lat)+5}" fill="#2878FF"><title>${r.n} (${r.st})</title></polygon>`;
+return s+'<text x="14" y="480" fill="#8fa0b8" font-size="11">Real place coordinates · flood extents are SAMPLE · no basemap tiles in this hosted build</text></svg>'}
+// ---- Pages ----
+const P={};
+P.cc=()=>{const rk=rank({blocked:state.blocked}),z=rk.find(x=>x.id===state.sel),cnt=c=>rk.filter(x=>x.cat===c).length;
+return `<h2>Command Center</h2><p class="sub"><span class="tag">SAMPLE DATA</span>Chennai urban flood scenario. Metrics below are computed from the sample zone dataset; nothing here is a live feed.</p>
+<div class="grid g4"><div class="card kpi"><b>${rk.length}</b><span>Assessed zones</span></div><div class="card kpi"><b style="color:var(--rd)">${cnt('Critical')+cnt('High')}</b><span>Critical or high priority</span></div><div class="card kpi"><b>${RD.filter(r=>r.st==='reported flooded').length}</b><span>Roads reported flooded</span></div><div class="card kpi"><b>${state.res.filter(r=>r.st==='available').length}/${state.res.length}</b><span>Resources available</span></div><div class="card kpi"><b style="color:var(--or)">${cnt('Insufficient')}</b><span>Zones needing more data</span></div></div>
+<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Risk map</h3>${mapSvg(rk,{res:1})}</div>
+<div class="card"><h3>${z.name}</h3><p class="c-${z.cat}"><b>${z.cat}</b> · score ${z.s}</p><p>${z.why}</p>
+${Object.keys(W).map(k=>`<div style="margin:6px 0"><small>${FN[k]}</small><div style="height:8px;background:#0B1220;border-radius:4px"><div style="height:8px;width:${z.f[k]*100}%;background:var(--cy);border-radius:4px"></div></div></div>`).join('')}
+<small>Data confidence ${z.conf}. Scores rank where to send an assessment team; they do not confirm damage.</small>
+<h3 style="margin-top:14px">Activity</h3><div class="log">${state.log.length?state.log.map(l=>`<div>${l}</div>`).join(''):'<div>No activity yet. Run the agent workflow to generate entries.</div>'}</div></div></div>`};
+P.sat=()=>`<h2>Satellite Intelligence</h2><p class="sub"><span class="tag">SAMPLE ILLUSTRATION</span>The slider below compares two generated illustrations, not satellite imagery. Sentinel-1/2 and Bhuvan adapters are not connected in this build.</p>
+<div class="card"><div class="cmp" id="cmp"><div style="background:linear-gradient(120deg,#2c4a2f,#4a6b3a 50%,#6b7a4a)"><span class="tag">Before · sample</span></div><div id="aft" style="background:linear-gradient(120deg,#1d3d5c,#2b5d8a 55%,#3b6e8f);clip-path:inset(0 0 0 50%);justify-content:flex-end"><span class="tag">After · sample</span></div></div>
+<input type="range" min="0" max="100" value="50" style="width:100%;margin-top:10px" aria-label="Before and after position" oninput="$('#aft').style.clipPath='inset(0 0 0 '+this.value+'%)'"></div>`;
+P.data=()=>`<h2>Data &amp; Detection</h2><p class="sub">Select imagery or datasets. Files are validated and described locally; they are not uploaded anywhere.</p>
+<div class="grid g2"><div class="card"><div class="drop" ondragover="event.preventDefault()" ondrop="event.preventDefault();addFiles(event.dataTransfer.files)">Drop image, video, GeoJSON or CSV files here<br><br><button class="act" onclick="$('#fi').click()">Choose files</button><input id="fi" type="file" multiple hidden onchange="addFiles(this.files)"></div>
+<table style="margin-top:12px"><tr><th>File</th><th>Type</th><th>Size</th><th>Status</th></tr>${state.files.map(f=>`<tr><td>${esc(f.n)}</td><td>${esc(f.t)}</td><td>${f.s}</td><td class="${f.ok?'':'c-Critical'}">${esc(f.m)}</td></tr>`).join('')||'<tr><td colspan="4">No files yet.</td></tr>'}</table>
+<p><span class="tag">NOT RUN</span><small>Object detection has not run. No YOLO/ONNX model is integrated in this build, so no detections are claimed for uploaded files.</small></p></div>
+<div class="card"><h3>Sample detections <span class="tag">SAMPLE</span></h3><table><tr><th>Object</th><th>Class</th><th>Conf.</th><th>Verified</th></tr>
+${[['D-01','building',.91],['D-02','car (submerged)',.77],['D-03','person',.58],['D-04','boat',.83],['D-05','bus',.64]].map(d=>`<tr><td>${d[0]}</td><td>${d[1]}</td><td>${d[2]}</td><td>no</td></tr>`).join('')}</table><small>Illustrative rows showing the inspection schema. A person detection is never treated as confirmed distress.</small></div></div>`;
+function addFiles(fl){for(const f of fl){const ext=f.name.split('.').pop().toLowerCase(),okx=['jpg','jpeg','png','tif','tiff','mp4','mov','geojson','json','csv'];
+const ok=okx.includes(ext)&&f.size<200e6;state.files.push({n:f.name,t:f.type||ext,s:(f.size/1048576).toFixed(2)+' MB',ok,m:ok?'Accepted (metadata only)':'Rejected: unsupported type or over 200 MB'})}
+state.log.unshift(stamp()+' · '+fl.length+' file(s) selected for validation');render()}
+P.prio=()=>{const rk=rank({blocked:state.blocked}),cats=['All','Critical','High','Moderate','Low','Insufficient'],v=rk.filter(z=>state.filt==='All'||z.cat===state.filt);
+return `<h2>Priority Zone Analysis</h2><p class="sub">Score = 0.35 damage + 0.20 population + 0.15 critical infrastructure + 0.30 road access, scaled by data confidence. Zones below 0.45 confidence are not ranked.</p>
+<div class="card"><label>Filter <select onchange="state.filt=this.value;render()">${cats.map(c=>`<option ${c===state.filt?'selected':''}>${c}</option>`).join('')}</select></label>
+<table style="margin-top:10px"><tr><th>#</th><th>Zone</th><th>Category</th><th>Score</th><th>Confidence</th><th>Explanation</th></tr>${v.map((z,i)=>`<tr><td>${i+1}</td><td>${z.name}</td><td class="c-${z.cat}">${z.cat}</td><td>${z.s}</td><td>${z.conf}</td><td>${z.why}</td></tr>`).join('')}</table></div>`};
+P.agents=()=>{const A=state.agents,names=['Data Collection','Geospatial','Priority Assessment','Accessibility','Resource Planning','Verification','Report Generation'];
+return `<h2>AI Agent Control Room</h2><p class="sub">A seven-step workflow that runs real calculations on the sample data in your browser. It is deterministic code, not an LLM; LangGraph and LLM agents belong in the backend you will add.</p>
+<p><button class="act" onclick="runAgents()" ${A&&A.some(a=>a.st==='run')?'disabled':''}>Run workflow</button></p>
+<div class="grid g2">${names.map((n,i)=>{const a=A&&A[i]||{st:'idle',out:'Waiting to run.'};return `<div class="card ag ${a.st}"><h3>${n} agent</h3><small>${a.st}</small><p>${a.out}</p></div>`}).join('')}</div>
+${A&&A[6]&&A[6].st==='done'?`<div class="card ag wait" style="margin-top:14px"><h3>Human approval checkpoint</h3><p>Deployment suggestions are ready. Nothing is dispatched until an authorised officer approves.</p><button class="act" onclick="state.appr.all=1;state.log.unshift(stamp()+' · Deployment plan approved by officer');render()" ${state.appr.all?'disabled':''}>${state.appr.all?'Approved':'Approve deployment plan'}</button></div>`:''}`};
+function runAgents(){state.agents=Array(7).fill().map(()=>({st:'idle',out:'Queued.'}));const rk=rank({blocked:state.blocked}),m=match(rk,state.res),low=rk.filter(z=>z.cat==='Insufficient');
+const outs=[`Validated ${Z.length} zones, ${H.length} hospitals, ${state.res.length} resources.`,`Computed distances for ${m.length} resource–zone pairs (straight-line).`,`Top zone: ${rk[0].name} (${rk[0].cat}, score ${rk[0].s}).`,`${RD.filter(r=>r.st!=='passable (unverified)').length} roads flooded or unknown; none treated as safe.`,`${m.length} assignments suggested, awaiting approval.`,`${low.length} zone(s) flagged for low confidence: ${low.map(z=>z.name).join(', ')||'none'}.`,`Report assembled from the outputs above.`];
+outs.forEach((o,i)=>{setTimeout(()=>{state.agents[i]={st:'run',out:'Working…'};render()},i*700);setTimeout(()=>{state.agents[i]={st:'done',out:o};state.log.unshift(stamp()+' · '+['Data Collection','Geospatial','Priority','Accessibility','Resource','Verification','Report'][i]+' agent finished');render()},i*700+600)})}
+P.routes=()=>`<h2>Route Intelligence</h2><p class="sub"><span class="tag">SAMPLE</span>Road status comes from sample field reports. Unknown roads are labelled unverified, never safe. OSRM/NetworkX routing is not connected.</p>
+<div class="card"><table><tr><th>Road</th><th>Status</th><th>Source</th><th>Zones affected</th><th>Include as blocked in simulation</th></tr>${RD.map(r=>`<tr><td>${r.n}</td><td class="${r.st.startsWith('reported')?'c-Critical':'c-Moderate'}">${r.st}</td><td>${r.src}</td><td>${r.zones.map(i=>Z.find(z=>z.id===i).name).join(', ')}</td><td><input type="checkbox" aria-label="Block ${r.n}" ${state.blocked.includes(r.id)?'checked':''} onchange="tog('${r.id}')"></td></tr>`).join('')}</table></div>`;
+function tog(id){const i=state.blocked.indexOf(id);i<0?state.blocked.push(id):state.blocked.splice(i,1);render()}
+P.res=()=>{const rk=rank({blocked:state.blocked}),m=match(rk,state.res);
+return `<h2>Resource Management</h2><p class="sub">Suggestions pair the nearest available unit of each type with the highest-priority zones. Travel times are straight-line estimates at 20 km/h, not routed. Every deployment needs human approval.</p>
+<div class="grid g2"><div class="card"><h3>Resources</h3><table><tr><th>Unit</th><th>Type</th><th>Capacity</th><th>Status</th></tr>${state.res.map(r=>`<tr><td>${r.n}</td><td>${r.type}</td><td>${r.cap}</td><td>${r.st}</td></tr>`).join('')}</table></div>
+<div class="card"><h3>Suggested deployments</h3><table><tr><th>Unit</th><th>Zone</th><th>Est. min</th><th></th></tr>${m.map(x=>`<tr><td>${x.r.n}</td><td>${x.z.name}</td><td>${x.min}</td><td><button class="act" onclick="deploy('${x.r.id}','${x.z.name}')">Approve</button></td></tr>`).join('')||'<tr><td colspan="4">No available resources to assign.</td></tr>'}</table></div></div>`};
+function deploy(id,zn){const r=state.res.find(x=>x.id===id);r.st='deployed → '+zn;state.log.unshift(stamp()+' · '+r.n+' approved for '+zn);render()}
+P.sim=()=>{const a=rank({}),b=rank({blocked:state.blocked});
+return `<h2>What-If Simulator</h2><p class="sub"><span class="tag">SIMULATED</span>Assumption: each road ticked in Route Intelligence (${state.blocked.length?state.blocked.map(i=>RD.find(r=>r.id===i).n).join(', '):'none yet'}) adds 0.3 to road-access difficulty for the zones it serves.</p>
+<div class="grid g2"><div class="card"><h3>Current</h3>${mapSvg(a)}</div><div class="card"><h3>Simulated</h3>${mapSvg(b)}</div></div>
+<div class="card" style="margin-top:14px"><table><tr><th>Zone</th><th>Current rank</th><th>Simulated rank</th><th>Score change</th></tr>${b.map((z,i)=>{const j=a.findIndex(x=>x.id===z.id),d=Math.round((z.s-a[j].s)*10)/10;return `<tr><td>${z.name}</td><td>${j+1}</td><td>${i+1}</td><td>${d>0?'+':''}${d}</td></tr>`}).join('')}</table></div>`};
+P.rep=()=>{const rk=rank({blocked:state.blocked});
+const csv='zone,lat,lon,category,score,confidence\n'+rk.map(z=>[z.name,z.lat,z.lon,z.cat,z.s,z.conf].join(',')).join('\n');
+const gj=JSON.stringify({type:'FeatureCollection',properties:{disclosure:'SAMPLE DATA'},features:rk.map(z=>({type:'Feature',geometry:{type:'Point',coordinates:[z.lon,z.lat]},properties:{name:z.name,category:z.cat,score:z.s,confidence:z.conf}}))},null,1);
+return `<h2>Intelligence Report</h2><p class="sub"><span class="tag">SAMPLE DATA</span>Generated ${new Date().toLocaleString()}. Copy the CSV or GeoJSON below; file downloads need a backend or the downloads capability.</p>
+<div class="card"><h3>Summary</h3><p>${rk[0].why} ${rk[1].why}</p><p><small>Disclosure: all zone values are illustrative samples. No satellite, drone or model inference contributed to this report.</small></p></div>
+<div class="grid g2" style="margin-top:14px"><div class="card"><h3>CSV</h3><textarea readonly rows="9" style="width:100%;background:#0B1220;color:var(--tx);border:1px solid var(--line)">${esc(csv)}</textarea><button class="act" onclick="navigator.clipboard&&navigator.clipboard.writeText(${esc(JSON.stringify(csv)).replace(/"/g,'&quot;')})">Copy CSV</button></div>
+<div class="card"><h3>GeoJSON</h3><textarea readonly rows="9" style="width:100%;background:#0B1220;color:var(--tx);border:1px solid var(--line)">${esc(gj)}</textarea></div></div>`};
+const zn=id=>Z.find(z=>z.id===id).name;
+const DM=[{id:'B-101',kind:'Building',z:'Z1',cat:'Severe',conf:.7,src:'Sample drone frame'},{id:'B-102',kind:'Building',z:'Z1',cat:'Moderate',conf:.62,src:'Sample drone frame'},{id:'R-201',kind:'Road',z:'Z2',cat:'Severe',conf:.66,src:'Sample SAR change'},{id:'BR-301',kind:'Bridge',z:'Z4',cat:'Uncertain',conf:.35,src:'Sample optical pair'},{id:'B-103',kind:'Building',z:'Z3',cat:'Severe',conf:.55,src:'Sample SAR change'},{id:'F-401',kind:'Critical facility',z:'Z5',cat:'Possible',conf:.6,src:'Sample optical pair'},{id:'B-104',kind:'Building',z:'Z8',cat:'No visible damage',conf:.8,src:'Sample optical pair'},{id:'R-202',kind:'Road',z:'Z6',cat:'Uncertain',conf:.4,src:'Sample SAR change'}];
+const DC=['No visible damage','Possible','Moderate','Severe','Uncertain'],DCOL={'No visible damage':'#20C997',Possible:'#f1d35b',Moderate:'#FF9F43',Severe:'#FF4D5A',Uncertain:'#8fa0b8'};
+state.ver={};state.dfilt='All';state.frames=[];state.vmeta='';state.msg='';state.tfilt='All';
+state.reports=[{id:1,type:'Road blockage',z:'Z1',txt:'Water above knee height at the main junction.',st:'approved',who:'Field responder (sample)',dup:null},{id:2,type:'Assistance request',z:'Z3',txt:'Families on first floors asking for boat access.',st:'pending',who:'Public (sample)',dup:null}];
+P.dmg=()=>{const v=DM.filter(d=>state.dfilt==='All'||d.cat===state.dfilt);
+return `<h2>Damage Assessment</h2><p class="sub"><span class="tag">SAMPLE</span>Imagery change is not confirmed structural damage. Each item stays "awaiting verification" until an officer marks it checked.</p>
+<div class="grid g2"><div class="card"><h3>Distribution</h3>${DC.map(c=>{const n=DM.filter(d=>d.cat===c).length;return `<div style="margin:8px 0"><small>${c} (${n})</small><div style="height:10px;background:#0B1220;border-radius:5px"><div style="height:10px;width:${n/DM.length*100}%;background:${DCOL[c]};border-radius:5px"></div></div></div>`}).join('')}<small>${Object.keys(state.ver).length} of ${DM.length} verified by a human.</small></div>
+<div class="card"><label>Filter <select onchange="state.dfilt=this.value;render()">${['All',...DC].map(c=>`<option ${c===state.dfilt?'selected':''}>${c}</option>`).join('')}</select></label>
+<table style="margin-top:10px"><tr><th>ID</th><th>Type</th><th>Zone</th><th>Class</th><th>Conf.</th><th>Source</th><th>Verification</th></tr>${v.map(d=>`<tr><td>${d.id}</td><td>${d.kind}</td><td>${zn(d.z)}</td><td style="color:${DCOL[d.cat]}">${d.cat}</td><td>${d.conf}</td><td>${d.src}</td><td>${state.ver[d.id]?'<span class="c-Low">Verified '+state.ver[d.id]+'</span>':`<button class="act" onclick="state.ver['${d.id}']=stamp();state.log.unshift(stamp()+' · ${d.id} marked verified');render()">Mark verified</button>`}</td></tr>`).join('')}</table></div></div>`};
+const EV={Z1:['s','s','s'],Z2:['s','m','s'],Z3:['s','m','m'],Z4:['s','c','m'],Z5:['m','s','c'],Z6:['m','m','s'],Z7:['s','s','m'],Z8:['c','m','s']};
+P.verify=()=>{const L={s:['Supports','c-Low'],c:['Conflicts','c-Critical'],m:['Missing','c-Insufficient']};
+return `<h2>Cross-Source Verification</h2><p class="sub"><span class="tag">SAMPLE</span>Evidence confidence is supporting sources divided by all three expected sources. Missing evidence counts against it, and any conflict blocks "corroborated".</p>
+<div class="card"><table><tr><th>Zone</th><th>Satellite</th><th>Drone</th><th>Field report</th><th>Evidence confidence</th><th>Status</th></tr>${Z.map(z=>{const e=EV[z.id],s=e.filter(x=>x==='s').length,c=e.includes('c'),st=c?'Conflicting evidence':s>=2?'Corroborated':'Insufficient evidence';return `<tr><td>${z.name}</td>${e.map(x=>`<td class="${L[x][1]}">${L[x][0]}</td>`).join('')}<td>${Math.round(s/3*100)}%</td><td class="${c?'c-Critical':s>=2?'c-Low':'c-Moderate'}">${st}</td></tr>`}).join('')}</table></div>`};
+P.drone=()=>`<h2>Drone Workspace</h2><p class="sub">Load a clip to play it and capture frames. Duration and resolution come from the file itself; GPS and camera orientation are not parsed in this build.</p>
+<div class="grid g2"><div class="card"><button class="act" onclick="$('#vf').click()">Choose video</button><input id="vf" type="file" accept="video/*" hidden onchange="loadVid(this.files[0])"><div id="vmeta" style="margin:8px 0;color:var(--mu)">${state.vmeta||'No video loaded.'}</div><video id="vid" controls style="width:100%;border-radius:8px;background:#000" ${state.vurl?'src="'+state.vurl+'"':''}></video><p><button class="act" onclick="grab()">Capture frame</button></p></div>
+<div class="card"><h3>Captured frames</h3><div id="frames" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px">${fr()}</div><p><span class="tag">NOT RUN</span><small>No detection model is integrated, so frames carry no boxes or counts.</small></p></div></div>`;
+const fr=()=>state.frames.map(f=>`<figure style="margin:0"><img alt="Frame at ${f.t}s" src="${f.u}" style="width:100%;border-radius:6px"><figcaption><small>t = ${f.t}s</small></figcaption></figure>`).join('')||'<small>No frames yet.</small>';
+function loadVid(f){if(!f)return;const v=$('#vid');state.vurl=URL.createObjectURL(f);state.vmeta=esc(f.name)+' · '+(f.size/1048576).toFixed(1)+' MB';v.src=state.vurl;$('#vmeta').textContent=f.name;v.onloadedmetadata=()=>{state.vmeta=esc(f.name)+' · '+v.videoWidth+'×'+v.videoHeight+' · '+v.duration.toFixed(1)+' s';$('#vmeta').innerHTML=state.vmeta};v.onerror=()=>{$('#vmeta').textContent='This browser could not play that file. Try an MP4 (H.264).'}}
+function grab(){const v=$('#vid');if(!v.videoWidth){$('#vmeta').textContent='Load a playable video first.';return}const c=document.createElement('canvas');c.width=320;c.height=Math.round(320*v.videoHeight/v.videoWidth);c.getContext('2d').drawImage(v,0,0,c.width,c.height);state.frames.push({t:v.currentTime.toFixed(1),u:c.toDataURL('image/jpeg',.7)});$('#frames').innerHTML=fr()}
+P.comm=()=>{const ok=state.reports.filter(r=>r.st==='approved'),pe=state.reports.filter(r=>r.st==='pending');
+const row=r=>`<tr><td>#${r.id}</td><td>${r.type}</td><td>${zn(r.z)}</td><td>${esc(r.txt)}${r.dup?` <span class="tag">possible duplicate of #${r.dup}</span>`:''}<br><small>${esc(r.who)}</small></td><td>${r.st==='pending'?`<button class="act" onclick="modRep(${r.id},'approved')">Approve</button> <button class="act" onclick="modRep(${r.id},'rejected')">Reject</button>`:r.st}</td></tr>`;
+return `<h2>Community Reporting</h2><p class="sub">Public submissions stay separate from verified operational information until a moderator approves them.</p>
+<div class="grid g2"><div class="card"><h3>Submit a report</h3><p><select id="rt"><option>Road blockage</option><option>Infrastructure damage</option><option>Assistance request</option></select> <select id="rz">${Z.map(z=>`<option value="${z.id}">${z.name}</option>`).join('')}</select></p><p><input type="text" id="rx" placeholder="What did you observe?" style="width:100%"></p><p><button class="act" onclick="submitRep()">Submit report</button> <small class="c-Moderate">${state.msg}</small></p><small>Reports are held in this browser session only.</small></div>
+<div class="card"><h3>Verified operational information (${ok.length})</h3><table>${ok.map(row).join('')||'<tr><td>Nothing approved yet.</td></tr>'}</table><h3 style="margin-top:14px">Awaiting moderation (${pe.length})</h3><table>${pe.map(row).join('')||'<tr><td>Queue is empty.</td></tr>'}</table></div></div>`};
+function submitRep(){const x=$('#rx').value.trim(),t=$('#rt').value,z=$('#rz').value;if(!x){state.msg='Describe what you observed before submitting.';render();return}const d=state.reports.find(r=>r.type===t&&r.z===z&&r.st!=='rejected');state.reports.push({id:state.reports.length+1,type:t,z,txt:x,st:'pending',who:'Public submission',dup:d?d.id:null});state.msg='';state.log.unshift(stamp()+' · New '+t.toLowerCase()+' report for '+zn(z));render()}
+function modRep(id,st){state.reports.find(r=>r.id===id).st=st;state.log.unshift(stamp()+' · Report #'+id+' '+st+' by moderator');render()}
+const TL=[['T+0h','Observation','Z3','Initial flooding observed (sample)'],['T+3h','Imagery','Z3','SAR pass received (sample)'],['T+6h','Damage','Z1','Building damage assessment updated (sample)'],['T+8h','Road','Z1','Main road reported flooded (sample)'],['T+12h','Imagery','Z2','Optical pair compared (sample)'],['T+14h','Resource','Z4','Boat unit repositioned (sample)'],['T+18h','Verification','Z4','Drone and field report conflict (sample)']];
+P.time=()=>{const ty=['All','Observation','Imagery','Damage','Road','Resource','Verification'],v=TL.filter(e=>state.tfilt==='All'||e[1]===state.tfilt);
+return `<h2>Event Timeline</h2><p class="sub">Sample scenario events, followed by what happened in this session.</p><div class="card"><label>Event type <select onchange="state.tfilt=this.value;render()">${ty.map(c=>`<option ${c===state.tfilt?'selected':''}>${c}</option>`).join('')}</select></label>
+<table style="margin-top:10px"><tr><th>When</th><th>Type</th><th>Zone</th><th>Event</th></tr>${v.map(e=>`<tr><td>${e[0]}</td><td>${e[1]}</td><td>${zn(e[2])}</td><td>${e[3]}</td></tr>`).join('')}</table></div>
+<div class="card" style="margin-top:14px"><h3>This session</h3><div class="log">${state.log.map(l=>`<div>${l}</div>`).join('')||'<div>No session activity yet.</div>'}</div></div>`};
+const NAV=[['cc','Command Center'],['sat','Satellite Intelligence'],['data','Data & Detection'],['drone','Drone Workspace'],['dmg','Damage Assessment'],['prio','Priority Zones'],['verify','Verification'],['agents','AI Agent Control Room'],['routes','Route Intelligence'],['res','Resource Management'],['sim','What-If Simulator'],['comm','Community Reporting'],['time','Event Timeline'],['rep','Intelligence Reports']];
+function render(){$('#side').innerHTML='<h1>DISASTER <b>AI</b></h1>'+NAV.map(n=>`<button class="${n[0]===state.page?'on':''}" onclick="state.page='${n[0]}';render()">${n[1].replace('&','&amp;')}</button>`).join('');
+const y=$('#app').scrollTop;$('#app').innerHTML=P[state.page]();$('#app').scrollTop=y}
+render();
+</script></body></html>
